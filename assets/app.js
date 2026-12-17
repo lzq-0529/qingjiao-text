@@ -407,13 +407,337 @@
     return st.fn(text || '', opts && opts.zalgoLevel);
   }
 
+  // =========================================================================
+  // AI Hidden Watermark & Invisible Character Detector + Cleaner Engine
+  // =========================================================================
+  var HIDDEN_CHAR_DEFS = {
+    0x200B: { code: 'U+200B', short: 'ZWSP', name: 'Zero-Width Space', kind: 'invisible', replace: '' },
+    0x200C: { code: 'U+200C', short: 'ZWNJ', name: 'Zero-Width Non-Joiner', kind: 'invisible', replace: '' },
+    0x200D: { code: 'U+200D', short: 'ZWJ', name: 'Zero-Width Joiner', kind: 'invisible', replace: '' },
+    0xFEFF: { code: 'U+FEFF', short: 'BOM', name: 'Byte Order Mark', kind: 'invisible', replace: '' },
+    0x2060: { code: 'U+2060', short: 'WJ', name: 'Word Joiner', kind: 'invisible', replace: '' },
+    0x00AD: { code: 'U+00AD', short: 'SHY', name: 'Soft Hyphen', kind: 'invisible', replace: '' },
+    0x034F: { code: 'U+034F', short: 'CGJ', name: 'Combining Grapheme Joiner', kind: 'invisible', replace: '' },
+    0x180E: { code: 'U+180E', short: 'MVS', name: 'Mongolian Vowel Sep', kind: 'invisible', replace: '' },
+    0x200E: { code: 'U+200E', short: 'LRM', name: 'Left-to-Right Mark', kind: 'invisible', replace: '' },
+    0x200F: { code: 'U+200F', short: 'RLM', name: 'Right-to-Left Mark', kind: 'invisible', replace: '' },
+    0x2061: { code: 'U+2061', short: 'FA', name: 'Function Application', kind: 'invisible', replace: '' },
+    0x2062: { code: 'U+2062', short: 'IT', name: 'Invisible Times', kind: 'invisible', replace: '' },
+    0x2063: { code: 'U+2063', short: 'IS', name: 'Invisible Separator', kind: 'invisible', replace: '' },
+    0x2064: { code: 'U+2064', short: 'IP', name: 'Invisible Plus', kind: 'invisible', replace: '' },
+    0x202F: { code: 'U+202F', short: 'NNBSP', name: 'Narrow NBSP (ChatGPT)', kind: 'space', replace: ' ' },
+    0x00A0: { code: 'U+00A0', short: 'NBSP', name: 'Non-Breaking Space', kind: 'space', replace: ' ' },
+    0x3164: { code: 'U+3164', short: 'HANGUL', name: 'Hangul Filler', kind: 'space', replace: '' },
+    0x2800: { code: 'U+2800', short: 'BRAILLE', name: 'Braille Blank', kind: 'space', replace: ' ' },
+    0x2000: { code: 'U+2000', short: 'ENQUAD', name: 'En Quad Space', kind: 'space', replace: ' ' },
+    0x2001: { code: 'U+2001', short: 'EMQUAD', name: 'Em Quad Space', kind: 'space', replace: ' ' },
+    0x2002: { code: 'U+2002', short: 'ENSP', name: 'En Space', kind: 'space', replace: ' ' },
+    0x2003: { code: 'U+2003', short: 'EMSP', name: 'Em Space', kind: 'space', replace: ' ' },
+    0x2004: { code: 'U+2004', short: '3/EM', name: 'Three-Per-Em Space', kind: 'space', replace: ' ' },
+    0x2005: { code: 'U+2005', short: '4/EM', name: 'Four-Per-Em Space', kind: 'space', replace: ' ' },
+    0x2006: { code: 'U+2006', short: '6/EM', name: 'Six-Per-Em Space', kind: 'space', replace: ' ' },
+    0x2007: { code: 'U+2007', short: 'FIGSP', name: 'Figure Space', kind: 'space', replace: ' ' },
+    0x2008: { code: 'U+2008', short: 'PUNCSP', name: 'Punctuation Space', kind: 'space', replace: ' ' },
+    0x2009: { code: 'U+2009', short: 'THINSP', name: 'Thin Space', kind: 'space', replace: ' ' },
+    0x200A: { code: 'U+200A', short: 'HAIRSP', name: 'Hair Space', kind: 'space', replace: ' ' },
+    0x3000: { code: 'U+3000', short: 'IDEO', name: 'Ideographic Space', kind: 'space', replace: ' ' },
+    0x201C: { code: 'U+201C', short: '“', name: 'Left Curly Quote', kind: 'punct', replace: '"' },
+    0x201D: { code: 'U+201D', short: '”', name: 'Right Curly Quote', kind: 'punct', replace: '"' },
+    0x2018: { code: 'U+2018', short: '‘', name: 'Left Single Quote', kind: 'punct', replace: '\'' },
+    0x2019: { code: 'U+2019', short: '’', name: 'Right Single Quote', kind: 'punct', replace: '\'' },
+    0x2014: { code: 'U+2014', short: '—', name: 'Em-Dash', kind: 'punct', replace: ' - ' },
+    0x2013: { code: 'U+2013', short: '–', name: 'En-Dash', kind: 'punct', replace: '-' },
+    0x2026: { code: 'U+2026', short: '…', name: 'Ellipsis', kind: 'punct', replace: '...' }
+  };
+
+  var AI_WATERMARK_SAMPLE =
+    '\uFEFF\u201CModern AI tools\u201D often inject subtle\u202Funicode\u202Fmarkers\u200B\u2014\u200Clike Narrow No-Break Spaces (U+202F), Zero-Width Spaces (U+200B), and curly\u00A0quotes\u2019.\n' +
+    'Inspecting\u202Fyour\u2060copy\u200Dbefore\u202Fpublishing\u3164keeps\u2800posts\u202F100% clean.';
+
+  function getHiddenCharInfo(cp) {
+    if (Object.prototype.hasOwnProperty.call(HIDDEN_CHAR_DEFS, cp)) {
+      return HIDDEN_CHAR_DEFS[cp];
+    }
+    if (cp >= 0xE0000 && cp <= 0xE007F) {
+      var hex = cp.toString(16).toUpperCase();
+      return {
+        code: 'U+' + hex,
+        short: 'TAG',
+        name: 'Unicode Tag Watermark',
+        kind: 'invisible',
+        replace: ''
+      };
+    }
+    return null;
+  }
+
+  function detectHiddenChars(text) {
+    var str = String(text || '');
+    var chars = Array.from(str);
+    var counts = {};
+    var order = [];
+    var hits = [];
+    var invisibleCount = 0;
+    var spaceCount = 0;
+    var punctCount = 0;
+
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      var cp = ch.codePointAt(0);
+      var info = getHiddenCharInfo(cp);
+      if (info) {
+        if (!counts[info.code]) {
+          counts[info.code] = {
+            code: info.code,
+            short: info.short,
+            name: info.name,
+            kind: info.kind,
+            count: 0
+          };
+          order.push(info.code);
+        }
+        counts[info.code].count++;
+        hits.push({ index: i, char: ch, codePoint: cp, info: info });
+        if (info.kind === 'invisible') invisibleCount++;
+        else if (info.kind === 'space') spaceCount++;
+        else if (info.kind === 'punct') punctCount++;
+      }
+    }
+
+    var summary = order.map(function (code) {
+      return counts[code];
+    }).sort(function (a, b) {
+      return b.count - a.count;
+    });
+
+    return {
+      total: hits.length,
+      invisibleCount: invisibleCount,
+      spaceCount: spaceCount,
+      punctCount: punctCount,
+      byCode: counts,
+      summary: summary,
+      hits: hits
+    };
+  }
+
+  function cleanHiddenChars(text, opts) {
+    var cfg = opts || {};
+    var stripInvisible = cfg.stripInvisible !== false;
+    var normalizeSpaces = cfg.normalizeSpaces !== false;
+    var normalizePunct = cfg.normalizePunct !== false;
+    var collapseSpaces = cfg.collapseSpaces !== false;
+
+    var chars = Array.from(String(text || ''));
+    var out = '';
+    var removedInvisible = 0;
+    var normalizedSpaces = 0;
+    var normalizedPunct = 0;
+
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      var cp = ch.codePointAt(0);
+      var info = getHiddenCharInfo(cp);
+      if (!info) {
+        out += ch;
+        continue;
+      }
+      if (info.kind === 'invisible') {
+        if (stripInvisible) {
+          out += info.replace;
+          removedInvisible++;
+        } else {
+          out += ch;
+        }
+      } else if (info.kind === 'space') {
+        if (normalizeSpaces) {
+          out += info.replace;
+          normalizedSpaces++;
+        } else {
+          out += ch;
+        }
+      } else if (info.kind === 'punct') {
+        if (normalizePunct) {
+          if (cp === 0x2014) {
+            var prevSpace = out.length > 0 && out[out.length - 1] === ' ';
+            var nextCh = i + 1 < chars.length ? chars[i + 1] : '';
+            var nextSpace = nextCh === ' ' || nextCh === '\n' || nextCh === '';
+            out += (prevSpace ? '' : ' ') + '-' + (nextSpace ? '' : ' ');
+          } else {
+            out += info.replace;
+          }
+          normalizedPunct++;
+        } else {
+          out += ch;
+        }
+      } else {
+        out += ch;
+      }
+    }
+
+    if (collapseSpaces) {
+      out = out.split('\n').map(function (line) {
+        return line.replace(/ {2,}/g, ' ').replace(/ +$/g, '');
+      }).join('\n');
+    }
+
+    return {
+      text: out,
+      removedInvisible: removedInvisible,
+      normalizedSpaces: normalizedSpaces,
+      normalizedPunct: normalizedPunct,
+      totalFixed: removedInvisible + normalizedSpaces + normalizedPunct
+    };
+  }
+
+  // =========================================================================
+  // Instant Case & Format Transform Engine
+  // =========================================================================
+  function transformCase(text, mode) {
+    var str = String(text || '');
+    switch (mode) {
+      case 'upper':
+        return str.toUpperCase();
+      case 'lower':
+        return str.toLowerCase();
+      case 'title':
+        return str.toLowerCase().replace(/(^|[\s(\["“\/·—\-])([a-z\u00E0-\u00F6\u00F8-\u00FF])/g, function (m, p1, p2) {
+          return p1 + p2.toUpperCase();
+        });
+      case 'sentence':
+        return str.toLowerCase().replace(/(^|[.!?]\s+|\n+)([a-z\u00E0-\u00F6\u00F8-\u00FF])/g, function (m, p1, p2) {
+          return p1 + p2.toUpperCase();
+        });
+      case 'alternating': {
+        var idx = 0;
+        return Array.from(str).map(function (ch) {
+          if (/[a-zA-Z\u00C0-\u024F]/.test(ch)) {
+            var res = (idx % 2 === 0) ? ch.toLowerCase() : ch.toUpperCase();
+            idx++;
+            return res;
+          }
+          return ch;
+        }).join('');
+      }
+      case 'reverse':
+        return str.split('\n').map(function (line) {
+          return Array.from(line).reverse().join('');
+        }).join('\n');
+      case 'clean':
+        return cleanHiddenChars(str, {
+          stripInvisible: true,
+          normalizeSpaces: true,
+          normalizePunct: true,
+          collapseSpaces: true
+        }).text.trim();
+      default:
+        return str;
+    }
+  }
+
+  // =========================================================================
+  // Ray.so / Shots.so PNG Export Presets (Retina 2x Canvas 2D)
+  // =========================================================================
+  var PNG_BACKDROPS = [
+    {
+      id: 'obsidian-violet',
+      name: 'Obsidian Violet',
+      base: '#080614',
+      swatch: 'linear-gradient(135deg, #8B5CF6 0%, #4F46E5 50%, #38BDF8 100%)',
+      accent: '#A78BFA',
+      blobs: [
+        { x: 0.16, y: 0.18, r: 0.72, color: 'rgba(139, 92, 246, 0.72)' },
+        { x: 0.86, y: 0.22, r: 0.65, color: 'rgba(56, 189, 248, 0.56)' },
+        { x: 0.55, y: 0.88, r: 0.70, color: 'rgba(99, 102, 241, 0.54)' },
+        { x: 0.12, y: 0.85, r: 0.52, color: 'rgba(236, 72, 153, 0.34)' }
+      ]
+    },
+    {
+      id: 'sunset-coral',
+      name: 'Sunset Coral',
+      base: '#1A0B16',
+      swatch: 'linear-gradient(135deg, #FB7185 0%, #F97316 55%, #FBBF24 100%)',
+      accent: '#FDA4AF',
+      blobs: [
+        { x: 0.18, y: 0.18, r: 0.74, color: 'rgba(244, 63, 94, 0.72)' },
+        { x: 0.84, y: 0.28, r: 0.68, color: 'rgba(249, 115, 22, 0.64)' },
+        { x: 0.58, y: 0.90, r: 0.65, color: 'rgba(251, 191, 36, 0.50)' },
+        { x: 0.15, y: 0.82, r: 0.55, color: 'rgba(168, 85, 247, 0.42)' }
+      ]
+    },
+    {
+      id: 'arctic-cyan',
+      name: 'Arctic Cyan',
+      base: '#05111E',
+      swatch: 'linear-gradient(135deg, #22D3EE 0%, #3B82F6 55%, #2DD4BF 100%)',
+      accent: '#67E8F9',
+      blobs: [
+        { x: 0.16, y: 0.22, r: 0.72, color: 'rgba(34, 211, 238, 0.68)' },
+        { x: 0.84, y: 0.20, r: 0.66, color: 'rgba(59, 130, 246, 0.66)' },
+        { x: 0.32, y: 0.88, r: 0.65, color: 'rgba(45, 212, 191, 0.52)' },
+        { x: 0.86, y: 0.84, r: 0.52, color: 'rgba(99, 102, 241, 0.44)' }
+      ]
+    },
+    {
+      id: 'emerald-noir',
+      name: 'Emerald Noir',
+      base: '#04120E',
+      swatch: 'linear-gradient(135deg, #10B981 0%, #0D9488 52%, #34D399 100%)',
+      accent: '#6EE7B7',
+      blobs: [
+        { x: 0.18, y: 0.20, r: 0.70, color: 'rgba(16, 185, 129, 0.66)' },
+        { x: 0.84, y: 0.78, r: 0.68, color: 'rgba(20, 184, 166, 0.56)' },
+        { x: 0.78, y: 0.16, r: 0.54, color: 'rgba(52, 211, 153, 0.38)' },
+        { x: 0.18, y: 0.85, r: 0.52, color: 'rgba(14, 165, 233, 0.32)' }
+      ]
+    },
+    {
+      id: 'champagne-gold',
+      name: 'Champagne Gold',
+      base: '#120E08',
+      swatch: 'linear-gradient(135deg, #F59E0B 0%, #FDE68A 50%, #B45309 100%)',
+      accent: '#FDE68A',
+      blobs: [
+        { x: 0.20, y: 0.20, r: 0.70, color: 'rgba(245, 158, 11, 0.62)' },
+        { x: 0.84, y: 0.24, r: 0.60, color: 'rgba(253, 230, 138, 0.42)' },
+        { x: 0.62, y: 0.86, r: 0.66, color: 'rgba(217, 119, 6, 0.55)' },
+        { x: 0.14, y: 0.84, r: 0.50, color: 'rgba(180, 83, 9, 0.44)' }
+      ]
+    },
+    {
+      id: 'pure-monochrome',
+      name: 'Pure Monochrome',
+      base: '#09090B',
+      swatch: 'linear-gradient(135deg, #F4F4F5 0%, #71717A 52%, #18181B 100%)',
+      accent: '#E4E4E7',
+      blobs: [
+        { x: 0.50, y: 0.14, r: 0.75, color: 'rgba(228, 228, 231, 0.24)' },
+        { x: 0.18, y: 0.82, r: 0.62, color: 'rgba(113, 113, 122, 0.32)' },
+        { x: 0.84, y: 0.76, r: 0.60, color: 'rgba(82, 82, 91, 0.38)' }
+      ]
+    }
+  ];
+
+  var PNG_ASPECTS = {
+    og: { id: 'og', label: '1200×630', sub: 'X / OG Card', width: 1200, height: 630 },
+    square: { id: 'square', label: '1080×1080', sub: 'Instagram Square', width: 1080, height: 1080 },
+    story: { id: 'story', label: '1080×1920', sub: 'TikTok / Story', width: 1080, height: 1920 }
+  };
+
   // Export for Node verification tests
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       STYLES: STYLES,
       transformText: transformText,
       INVISIBLE_CHARS: INVISIBLE_CHARS,
-      SYMBOLS_DATA: SYMBOLS_DATA
+      SYMBOLS_DATA: SYMBOLS_DATA,
+      HIDDEN_CHAR_DEFS: HIDDEN_CHAR_DEFS,
+      AI_WATERMARK_SAMPLE: AI_WATERMARK_SAMPLE,
+      detectHiddenChars: detectHiddenChars,
+      cleanHiddenChars: cleanHiddenChars,
+      transformCase: transformCase,
+      PNG_BACKDROPS: PNG_BACKDROPS,
+      PNG_ASPECTS: PNG_ASPECTS
     };
     return;
   }
@@ -425,6 +749,7 @@
     var cfg = window.QJ_PAGE_CONFIG || {};
     var STORAGE_THEME = 'qj_theme';
     var STORAGE_FAVS = 'qj_text_favs';
+    var STORAGE_PHONE_THEME = 'qj_phone_theme';
 
     // 1. Theme Init (Dark Studio Default)
     var savedTheme = null;
@@ -462,19 +787,27 @@
       if (Array.isArray(rawFavs)) rawFavs.forEach(function (id) { favs.add(id); });
     } catch (e) {}
 
+    var savedPhoneTheme = null;
+    try { savedPhoneTheme = localStorage.getItem(STORAGE_PHONE_THEME); } catch (e) {}
+
     var state = {
       text: cfg.defaultText || 'Craft a bio that stands out ✦',
       category: cfg.defaultCategory || 'all',
       deckQuery: '',
       previewStyleId: cfg.featuredStyle || 'bold-serif',
       platformTab: cfg.defaultTab || 'tiktok',
+      phoneTheme: savedPhoneTheme === 'light' ? 'light' : 'dark',
       safeZoneOn: cfg.safeZoneDefault !== undefined ? Boolean(cfg.safeZoneDefault) : true,
       safeZonePreset: cfg.safeZonePreset || 'tiktok',
       zalgoLevel: 2,
       linkedinExpanded: false,
       symbolCat: cfg.defaultSymbolCat || 'stars',
       symbolAppendMode: false,
-      coverUrl: null
+      coverUrl: null,
+      pngBackdrop: 'obsidian-violet',
+      pngAspect: 'og',
+      pngChrome: 'frosted',
+      pngStyleId: cfg.featuredStyle || 'bold-serif'
     };
 
     var RANDOM_VIBES = [
@@ -575,6 +908,32 @@
         if (len > g.max) box.classList.add('over');
         else if (len >= Math.round(g.max * 0.82)) box.classList.add('warn');
       });
+
+      // Live AI Watermark & Hidden Char alert in Input Dock
+      updateDockHiddenAlert();
+    }
+
+    function updateDockHiddenAlert() {
+      var alertBar = document.getElementById('dockHiddenAlert');
+      var alertText = document.getElementById('dockHiddenAlertText');
+      if (!alertBar || !alertText) return;
+      var scan = detectHiddenChars(state.text);
+      if (scan.total > 0) {
+        var topParts = scan.summary.slice(0, 3).map(function (item) {
+          return item.count + '× ' + item.code + ' ' + item.short;
+        }).join(' · ');
+        alertText.textContent = 'Detected ' + scan.total + ' AI/hidden char' + (scan.total === 1 ? '' : 's') + ': ' + topParts;
+        alertBar.classList.add('visible');
+      } else {
+        alertBar.classList.remove('visible');
+      }
+    }
+
+    function syncAllStudioViews() {
+      updateGauges();
+      renderSpotlight();
+      renderDeck();
+      updateMockup();
     }
 
     // 4. Spotlight + 44-Card Font Deck Render
@@ -589,6 +948,7 @@
             '<span class="spotlight-badge">✦ FEATURED STYLE · ' + escapeHtml(st.name) + ' (' + escapeHtml(st.code) + ')</span>' +
             '<div class="font-actions">' +
               '<button type="button" class="card-mini-btn ' + (state.previewStyleId === st.id ? 'active-preview' : '') + '" data-spot-preview>Preview ↗</button>' +
+              '<button type="button" class="card-mini-btn card-mini-png" data-spot-png title="Export PNG Card">PNG</button>' +
               '<button type="button" class="card-mini-btn" data-spot-copy>Copy</button>' +
             '</div>' +
           '</div>' +
@@ -605,6 +965,11 @@
             renderDeck();
             renderSpotlight();
             showToast('Previewing ' + st.name + ' on iPhone ↗');
+            return;
+          }
+          if (e.target.closest('[data-spot-png]')) {
+            e.stopPropagation();
+            openPngModal(st.id);
             return;
           }
           copyText(transformed, 'Copied ' + st.name + ' ✓');
@@ -661,6 +1026,7 @@
             '</div>' +
             '<div class="font-actions">' +
               '<button type="button" class="card-mini-btn ' + (isPrev ? 'active-preview' : '') + '" data-action="preview" title="Preview inside iPhone mockup">Preview ↗</button>' +
+              '<button type="button" class="card-mini-btn card-mini-png" data-action="png" title="Export Retina PNG Card">PNG</button>' +
               '<button type="button" class="card-mini-btn ' + (isFav ? 'is-fav' : '') + '" data-action="fav" title="Save to favorites">' + (isFav ? '★' : '☆') + '</button>' +
               '<button type="button" class="card-mini-btn" data-action="copy">Copy</button>' +
             '</div>' +
@@ -688,6 +1054,10 @@
               renderDeck();
               renderSpotlight();
               showToast('Previewing ' + st.name + ' on iPhone ↗');
+              return;
+            }
+            if (act === 'png') {
+              openPngModal(st.id);
               return;
             }
           }
@@ -821,6 +1191,33 @@
         szToggle.style.display = state.platformTab === 'tiktok' ? 'inline-flex' : 'none';
       }
       applySafeZoneOverlay();
+      applyPhoneTheme();
+    }
+
+    function applyPhoneTheme() {
+      var screen = document.getElementById('iphoneScreen');
+      var toggleBtn = document.getElementById('phoneThemeToggle');
+      var isLight = state.phoneTheme === 'light';
+      if (screen) {
+        screen.classList.toggle('phone-light', isLight);
+        screen.setAttribute('data-active-app', state.platformTab);
+      }
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('is-light', isLight);
+        toggleBtn.innerHTML = isLight ? '<span aria-hidden="true">☀</span> Light' : '<span aria-hidden="true">☾</span> Dark';
+        toggleBtn.setAttribute('aria-pressed', String(isLight));
+        toggleBtn.setAttribute('title', isLight ? 'Switch iPhone preview to Dark Mode' : 'Switch iPhone preview to Light Mode');
+      }
+      try { localStorage.setItem(STORAGE_PHONE_THEME, state.phoneTheme); } catch (e) {}
+    }
+
+    var phoneThemeBtn = document.getElementById('phoneThemeToggle');
+    if (phoneThemeBtn) {
+      phoneThemeBtn.addEventListener('click', function () {
+        state.phoneTheme = state.phoneTheme === 'light' ? 'dark' : 'light';
+        applyPhoneTheme();
+        showToast('iPhone preview → ' + (state.phoneTheme === 'light' ? 'Light Mode ☀' : 'Dark Mode ☾'));
+      });
     }
 
     function applySafeZoneOverlay() {
@@ -922,21 +1319,717 @@
       });
     }
 
-    // Category Filter Pills
-    document.querySelectorAll('.cat-pill').forEach(function (pill) {
-      pill.addEventListener('click', function () {
-        var cat = pill.getAttribute('data-cat');
-        state.category = cat;
-        document.querySelectorAll('.cat-pill').forEach(function (p) {
-          p.classList.toggle('active', p === pill);
-        });
+    // Category Filter Pills + AI Watermark Cleaner Studio Tab
+    var cleanerPanelEl = document.getElementById('aiCleanerPanel');
+    var deckSearchWrapEl = document.querySelector('.deck-search-wrap');
+
+    function setStudioCategory(cat, opts) {
+      state.category = cat;
+      document.querySelectorAll('.cat-pill[data-cat]').forEach(function (p) {
+        p.classList.toggle('active', p.getAttribute('data-cat') === cat);
+      });
+      var isCleaner = cat === 'cleaner';
+      if (cleanerPanelEl) cleanerPanelEl.classList.toggle('active', isCleaner);
+      if (deckEl) deckEl.style.display = isCleaner ? 'none' : '';
+      if (deckSearchWrapEl) deckSearchWrapEl.style.display = isCleaner ? 'none' : '';
+      if (isCleaner) {
+        if (cleanerInputEl && !cleanerInputEl.value) {
+          cleanerInputEl.value = detectHiddenChars(state.text).total > 0 ? state.text : AI_WATERMARK_SAMPLE;
+        }
+        renderCleanerInspector();
+      } else {
         renderDeck();
-        if (cat === 'invisible') {
+        if (cat === 'invisible' && !(opts && opts.silent)) {
           var invSec = document.getElementById('invisibleStudio');
           if (invSec) invSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
+      }
+    }
+
+    document.querySelectorAll('.cat-pill[data-cat]').forEach(function (pill) {
+      pill.addEventListener('click', function () {
+        setStudioCategory(pill.getAttribute('data-cat'));
       });
     });
+
+    // Instant Case & Format Micro-Bar inside Input Dock
+    document.querySelectorAll('[data-case-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mode = btn.getAttribute('data-case-mode');
+        if (!mode) return;
+        var before = state.text;
+        var next = transformCase(before, mode);
+        state.text = next;
+        if (inputEl) inputEl.value = next;
+        syncAllStudioViews();
+        var labels = {
+          upper: 'UPPERCASE',
+          lower: 'lowercase',
+          title: 'Title Case',
+          sentence: 'Sentence case',
+          alternating: 'aLtErNaTiNg cAsE',
+          reverse: 'Reversed text',
+          clean: 'Cleaned hidden chars & spaces'
+        };
+        showToast((labels[mode] || mode) + ' applied ✓');
+      });
+    });
+
+    // Dock Live Hidden-Char Alert actions
+    var dockQuickCleanBtn = document.getElementById('dockHiddenCleanBtn');
+    if (dockQuickCleanBtn) {
+      dockQuickCleanBtn.addEventListener('click', function () {
+        var cleaned = cleanHiddenChars(state.text, {
+          stripInvisible: true,
+          normalizeSpaces: true,
+          normalizePunct: true,
+          collapseSpaces: true
+        });
+        state.text = cleaned.text;
+        if (inputEl) inputEl.value = cleaned.text;
+        syncAllStudioViews();
+        showToast('Stripped ' + cleaned.totalFixed + ' AI/hidden characters ✓');
+      });
+    }
+
+    var dockInspectHiddenBtn = document.getElementById('dockHiddenInspectBtn');
+    if (dockInspectHiddenBtn) {
+      dockInspectHiddenBtn.addEventListener('click', function () {
+        if (cleanerInputEl) cleanerInputEl.value = state.text;
+        setStudioCategory('cleaner');
+        if (cleanerPanelEl) cleanerPanelEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+
+    // =========================================================================
+    // 6B. AI Hidden Watermark & Invisible Character Cleaner Runtime
+    // =========================================================================
+    var cleanerInputEl = document.getElementById('cleanerInput');
+    var cleanerBadgesEl = document.getElementById('cleanerBadges');
+    var cleanerHighlightEl = document.getElementById('cleanerHighlightView');
+    var cleanerSummaryEl = document.getElementById('cleanerStatusSummary');
+    var cleanOptInvisibleEl = document.getElementById('cleanOptInvisible');
+    var cleanOptSpacesEl = document.getElementById('cleanOptSpaces');
+    var cleanOptPunctEl = document.getElementById('cleanOptPunct');
+    var cleanerLastCleanText = '';
+
+    function getCleanerOptions() {
+      return {
+        stripInvisible: cleanOptInvisibleEl ? cleanOptInvisibleEl.checked : true,
+        normalizeSpaces: cleanOptSpacesEl ? cleanOptSpacesEl.checked : true,
+        normalizePunct: cleanOptPunctEl ? cleanOptPunctEl.checked : true,
+        collapseSpaces: true
+      };
+    }
+
+    function renderCleanerInspector() {
+      if (!cleanerInputEl) return;
+      var raw = cleanerInputEl.value;
+      var scan = detectHiddenChars(raw);
+      var cleaned = cleanHiddenChars(raw, getCleanerOptions());
+      cleanerLastCleanText = cleaned.text;
+
+      // Update cleaner badge pill on category tab if present
+      var tabBadge = document.getElementById('cleanerTabCount');
+      if (tabBadge) {
+        tabBadge.textContent = scan.total > 0 ? String(scan.total) : '✓';
+      }
+
+      if (cleanerSummaryEl) {
+        if (!raw.length) {
+          cleanerSummaryEl.className = 'cleaner-status-pill is-idle';
+          cleanerSummaryEl.textContent = 'Paste ChatGPT, Claude, or copied web text above to scan';
+        } else if (scan.total === 0) {
+          cleanerSummaryEl.className = 'cleaner-status-pill is-clean';
+          cleanerSummaryEl.textContent = '✓ 0 hidden watermarks or suspicious chars detected · 100% clean';
+        } else {
+          cleanerSummaryEl.className = 'cleaner-status-pill is-warn';
+          cleanerSummaryEl.textContent =
+            '⚠ Found ' + scan.total + ' flagged char' + (scan.total === 1 ? '' : 's') +
+            ' (' + scan.invisibleCount + ' invisible · ' + scan.spaceCount + ' special spaces · ' + scan.punctCount + ' AI punctuation)';
+        }
+      }
+
+      if (cleanerBadgesEl) {
+        if (!scan.summary.length) {
+          cleanerBadgesEl.innerHTML = '<span class="cleaner-badge-clean">✓ Clean Unicode · No U+202F, U+200B, BOM, or curly quotes found</span>';
+        } else {
+          cleanerBadgesEl.innerHTML = scan.summary.map(function (item) {
+            return (
+              '<span class="cleaner-code-badge kind-' + item.kind + '" title="' + escapeHtml(item.name) + '">' +
+                '<strong>' + item.count + '×</strong> ' + escapeHtml(item.code) + ' ' + escapeHtml(item.name) +
+              '</span>'
+            );
+          }).join('');
+        }
+      }
+
+      if (cleanerHighlightEl) {
+        if (!raw.length) {
+          cleanerHighlightEl.innerHTML = '<span class="cleaner-empty-hint">Highlighted codepoint tags ([U+202F], [U+200B], [U+FEFF], [“], [—]) will appear here live…</span>';
+        } else {
+          var chars = Array.from(raw);
+          var htmlParts = [];
+          for (var i = 0; i < chars.length; i++) {
+            var ch = chars[i];
+            var cp = ch.codePointAt(0);
+            var info = getHiddenCharInfo(cp);
+            if (info) {
+              var chipText = info.kind === 'punct'
+                ? info.short + ' ' + info.code
+                : info.code + ' ' + info.short;
+              htmlParts.push(
+                '<mark class="wc-token kind-' + info.kind + '" title="' + escapeHtml(info.name + ' (' + info.code + ')') + '">' +
+                  escapeHtml(chipText) +
+                '</mark>'
+              );
+            } else if (ch === '\n') {
+              htmlParts.push('<br>');
+            } else {
+              htmlParts.push(escapeHtml(ch));
+            }
+          }
+          cleanerHighlightEl.innerHTML = htmlParts.join('');
+        }
+      }
+    }
+
+    if (cleanerInputEl) {
+      if (cfg.defaultCleanerText) {
+        cleanerInputEl.value = cfg.defaultCleanerText;
+      } else if (cfg.focusSection === 'cleaner') {
+        cleanerInputEl.value = AI_WATERMARK_SAMPLE;
+      }
+      cleanerInputEl.addEventListener('input', renderCleanerInspector);
+    }
+
+    [cleanOptInvisibleEl, cleanOptSpacesEl, cleanOptPunctEl].forEach(function (el) {
+      if (el) el.addEventListener('change', renderCleanerInspector);
+    });
+
+    var cleanerStripBtn = document.getElementById('cleanerStripBtn');
+    if (cleanerStripBtn) {
+      cleanerStripBtn.addEventListener('click', function () {
+        if (!cleanerInputEl) return;
+        var res = cleanHiddenChars(cleanerInputEl.value, getCleanerOptions());
+        cleanerInputEl.value = res.text;
+        renderCleanerInspector();
+        if (res.totalFixed > 0) {
+          showToast('Stripped & normalized ' + res.totalFixed + ' hidden/AI chars ✓');
+        } else {
+          showToast('Text is already 100% clean ✓');
+        }
+      });
+    }
+
+    var cleanerCopyBtn = document.getElementById('cleanerCopyCleanBtn');
+    if (cleanerCopyBtn) {
+      cleanerCopyBtn.addEventListener('click', function () {
+        if (!cleanerInputEl) return;
+        var res = cleanHiddenChars(cleanerInputEl.value, getCleanerOptions());
+        copyText(res.text, res.totalFixed > 0 ? 'Copied clean text (' + res.totalFixed + ' chars fixed) ✓' : 'Copied clean text ✓');
+      });
+    }
+
+    var cleanerSampleBtn = document.getElementById('cleanerSampleBtn');
+    if (cleanerSampleBtn) {
+      cleanerSampleBtn.addEventListener('click', function () {
+        if (!cleanerInputEl) return;
+        cleanerInputEl.value = AI_WATERMARK_SAMPLE;
+        renderCleanerInspector();
+        showToast('Loaded ChatGPT watermark sample ✦');
+      });
+    }
+
+    var cleanerSendBtn = document.getElementById('cleanerSendToStudioBtn');
+    if (cleanerSendBtn) {
+      cleanerSendBtn.addEventListener('click', function () {
+        if (!cleanerInputEl) return;
+        var res = cleanHiddenChars(cleanerInputEl.value, getCleanerOptions());
+        state.text = res.text;
+        if (inputEl) inputEl.value = res.text;
+        syncAllStudioViews();
+        setStudioCategory('all');
+        showToast('Sent clean text to Unicode Font Studio ↗');
+      });
+    }
+
+    var cleanerClearBtn = document.getElementById('cleanerClearBtn');
+    if (cleanerClearBtn) {
+      cleanerClearBtn.addEventListener('click', function () {
+        if (!cleanerInputEl) return;
+        cleanerInputEl.value = '';
+        cleanerInputEl.focus();
+        renderCleanerInspector();
+      });
+    }
+
+    // =========================================================================
+    // 6C. Ray.so / Shots.so 1-Click Retina 2x PNG Card Exporter Modal
+    // =========================================================================
+    var pngBackdropModal = document.getElementById('pngModalBackdrop');
+    var pngCanvas = document.getElementById('pngPreviewCanvas');
+    var pngStyleSelect = document.getElementById('pngStyleSelect');
+    var pngBackdropGrid = document.getElementById('pngBackdropGrid');
+    var pngDimsMeta = document.getElementById('pngDimsMeta');
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      var rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      var paragraphs = String(text || '').split('\n');
+      var lines = [];
+      for (var p = 0; p < paragraphs.length; p++) {
+        var para = paragraphs[p];
+        if (!para.length) {
+          lines.push('');
+          continue;
+        }
+        var words = para.split(/( +)/);
+        var current = '';
+        for (var w = 0; w < words.length; w++) {
+          var token = words[w];
+          if (!token) continue;
+          var candidate = current + token;
+          if (ctx.measureText(candidate).width <= maxWidth) {
+            current = candidate;
+          } else {
+            if (current.trim().length > 0) {
+              lines.push(current.replace(/ +$/g, ''));
+              current = token.replace(/^ +/g, '');
+            } else {
+              current = token;
+            }
+            // If single word still wider than maxWidth, break safely by Unicode codepoint
+            while (current && ctx.measureText(current).width > maxWidth) {
+              var cps = Array.from(current);
+              var chunk = '';
+              var splitIdx = 0;
+              for (var c = 0; c < cps.length; c++) {
+                var nextChunk = chunk + cps[c];
+                if (c > 0 && ctx.measureText(nextChunk).width > maxWidth) {
+                  break;
+                }
+                chunk = nextChunk;
+                splitIdx = c + 1;
+              }
+              lines.push(chunk);
+              current = cps.slice(splitIdx).join('');
+            }
+          }
+        }
+        if (current.length > 0) {
+          lines.push(current.replace(/ +$/g, ''));
+        }
+      }
+      return lines.length ? lines : [''];
+    }
+
+    function renderPngCardCanvas() {
+      if (!pngCanvas) return;
+      var ctx = pngCanvas.getContext('2d');
+      if (!ctx) return;
+
+      var aspect = PNG_ASPECTS[state.pngAspect] || PNG_ASPECTS.og;
+      var backdrop = PNG_BACKDROPS.find(function (b) { return b.id === state.pngBackdrop; }) || PNG_BACKDROPS[0];
+      var styleObj = STYLES.find(function (s) { return s.id === state.pngStyleId; }) || STYLES[0];
+      var rawText = state.text && state.text.trim() ? state.text : 'Craft a bio that stands out ✦';
+      var styledText = transformText(styleObj.id, rawText, { zalgoLevel: state.zalgoLevel });
+
+      var SCALE = 2; // Retina 2x resolution
+      var W = aspect.width;
+      var H = aspect.height;
+      pngCanvas.width = W * SCALE;
+      pngCanvas.height = H * SCALE;
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+      // 1. Base Fill + Mesh Gradient Blobs
+      ctx.fillStyle = backdrop.base;
+      ctx.fillRect(0, 0, W, H);
+
+      var diag = Math.hypot(W, H);
+      backdrop.blobs.forEach(function (blob) {
+        var gx = blob.x * W;
+        var gy = blob.y * H;
+        var gr = blob.r * diag * 0.56;
+        var grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        grad.addColorStop(0, blob.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      });
+
+      // Subtle architectural dot grid
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+      var dotStep = 34;
+      for (var dy = 24; dy < H; dy += dotStep) {
+        for (var dx = 24; dx < W; dx += dotStep) {
+          ctx.fillRect(dx, dy, 1.5, 1.5);
+        }
+      }
+
+      // Soft vignette
+      var vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.25, W * 0.5, H * 0.5, diag * 0.65);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.36)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+
+      var unicodeStack = '"Inter", "Apple Symbols", "Segoe UI Symbol", "Noto Sans Math", "Noto Sans Symbols 2", -apple-system, BlinkMacSystemFont, sans-serif';
+      var monoStack = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+      var isStory = aspect.id === 'story';
+      var isSquare = aspect.id === 'square';
+
+      if (state.pngChrome === 'frosted') {
+        // Frosted Glass Window Chrome (Ray.so × Shots.so)
+        var padX = isStory ? 76 : (isSquare ? 88 : 92);
+        var padY = isStory ? 280 : (isSquare ? 130 : 74);
+        var cardX = padX;
+        var cardY = padY;
+        var cardW = W - padX * 2;
+        var cardH = H - padY * 2;
+        var cardR = 30;
+        var headerH = 66;
+        var footerH = 52;
+
+        // Ambient shadow
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+        ctx.shadowBlur = 72;
+        ctx.shadowOffsetY = 28;
+        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, cardR);
+        ctx.fillStyle = 'rgba(11, 11, 17, 0.78)';
+        ctx.fill();
+        ctx.restore();
+
+        // Subtle inner top gloss
+        ctx.save();
+        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, cardR);
+        ctx.clip();
+        var topGloss = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+        topGloss.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+        topGloss.addColorStop(0.28, 'rgba(255, 255, 255, 0.015)');
+        topGloss.addColorStop(1, 'rgba(0, 0, 0, 0.16)');
+        ctx.fillStyle = topGloss;
+        ctx.fillRect(cardX, cardY, cardW, cardH);
+
+        // Header divider
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cardX, cardY + headerH);
+        ctx.lineTo(cardX + cardW, cardY + headerH);
+        ctx.stroke();
+        ctx.restore();
+
+        // Crisp luminous glass border
+        drawRoundedRect(ctx, cardX + 0.75, cardY + 0.75, cardW - 1.5, cardH - 1.5, cardR);
+        var borderGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+        borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
+        borderGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
+        borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.22)');
+        ctx.strokeStyle = borderGrad;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // macOS Traffic Light Dots
+        var dotColors = ['#FF5F56', '#FFBD2E', '#27C93F'];
+        for (var d = 0; d < 3; d++) {
+          ctx.beginPath();
+          ctx.arc(cardX + 34 + d * 24, cardY + headerH / 2, 7.2, 0, Math.PI * 2);
+          ctx.fillStyle = dotColors[d];
+          ctx.fill();
+        }
+
+        // Style Pill in Window Title Bar
+        var badgeLabel = (styleObj.name + ' · ' + styleObj.code).toUpperCase();
+        ctx.font = '600 14px ' + monoStack;
+        var badgeTextW = ctx.measureText(badgeLabel).width;
+        var pillW = badgeTextW + 26;
+        var pillH = 28;
+        var pillX = cardX + cardW - pillW - 24;
+        var pillY = cardY + (headerH - pillH) / 2;
+        drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 999);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = backdrop.accent;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeLabel, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+        // Auto-fit Typography Inside Card Body
+        var textAreaX = cardX + 56;
+        var textAreaY = cardY + headerH + 30;
+        var textMaxW = cardW - 112;
+        var textMaxH = cardH - headerH - footerH - 56;
+
+        var fontSize = isStory ? 74 : (isSquare ? 68 : 62);
+        var minFont = 26;
+        var lines = [];
+        var lineHeight = 1.38;
+
+        while (fontSize >= minFont) {
+          ctx.font = '600 ' + fontSize + 'px ' + unicodeStack;
+          lines = wrapCanvasLines(ctx, styledText, textMaxW);
+          if (lines.length * fontSize * lineHeight <= textMaxH) break;
+          fontSize -= 3;
+        }
+
+        var totalTextH = lines.length * fontSize * lineHeight;
+        var startY = textAreaY + Math.max(0, (textMaxH - totalTextH) / 2) + fontSize * 0.55;
+
+        ctx.fillStyle = '#F8FAFC';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 4;
+        for (var li = 0; li < lines.length; li++) {
+          ctx.fillText(lines[li], cardX + cardW / 2, startY + li * fontSize * lineHeight);
+        }
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Footer Watermark Inside Card
+        ctx.font = '500 13.5px ' + monoStack;
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.44)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✦ QINGJIAO TEXT STUDIO', cardX + 30, cardY + cardH - footerH / 2);
+        ctx.textAlign = 'right';
+        ctx.fillText('text.qingjiaolab.com', cardX + cardW - 30, cardY + cardH - footerH / 2);
+      } else {
+        // Minimal Typographic Poster Chrome
+        var m = isStory ? 64 : 52;
+        var frameW = W - m * 2;
+        var frameH = H - m * 2;
+
+        drawRoundedRect(ctx, m, m, frameW, frameH, 22);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Top Editorial Masthead
+        ctx.font = '600 14px ' + monoStack;
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✦ QINGJIAO TEXT', m + 34, m + 42);
+
+        ctx.fillStyle = backdrop.accent;
+        ctx.textAlign = 'right';
+        ctx.fillText((styleObj.name + ' · ' + styleObj.code).toUpperCase(), W - m - 34, m + 42);
+
+        // Top subtle hairline
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(m + 34, m + 68);
+        ctx.lineTo(W - m - 34, m + 68);
+        ctx.stroke();
+
+        // Oversized Centered Poster Typography
+        var pMaxW = frameW - 120;
+        var pMaxH = frameH - 220;
+        var pFontSize = isStory ? 90 : (isSquare ? 84 : 76);
+        var pMinFont = 28;
+        var pLines = [];
+        var pLineH = 1.32;
+
+        while (pFontSize >= pMinFont) {
+          ctx.font = '700 ' + pFontSize + 'px ' + unicodeStack;
+          pLines = wrapCanvasLines(ctx, styledText, pMaxW);
+          if (pLines.length * pFontSize * pLineH <= pMaxH) break;
+          pFontSize -= 3;
+        }
+
+        var pTotalH = pLines.length * pFontSize * pLineH;
+        var pStartY = m + 96 + Math.max(0, (pMaxH - pTotalH) / 2) + pFontSize * 0.52;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 32;
+        ctx.shadowOffsetY = 8;
+        for (var pi = 0; pi < pLines.length; pi++) {
+          ctx.fillText(pLines[pi], W / 2, pStartY + pi * pFontSize * pLineH);
+        }
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Bottom Poster Rule & Metadata
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(m + 34, H - m - 68);
+        ctx.lineTo(W - m - 34, H - m - 68);
+        ctx.stroke();
+
+        ctx.font = '500 13.5px ' + monoStack;
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.56)';
+        ctx.textAlign = 'left';
+        ctx.fillText('OBSIDIAN TYPOGRAPHY · RETINA 2×', m + 34, H - m - 40);
+        ctx.textAlign = 'right';
+        ctx.fillText('text.qingjiaolab.com', W - m - 34, H - m - 40);
+      }
+
+      if (pngDimsMeta) {
+        pngDimsMeta.textContent = (W * SCALE) + '×' + (H * SCALE) + 'px Retina PNG (' + aspect.label + ' @2x)';
+      }
+    }
+
+    function initPngModalControls() {
+      if (pngStyleSelect) {
+        pngStyleSelect.innerHTML = STYLES.map(function (s) {
+          return '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name + ' (' + s.code + ')') + '</option>';
+        }).join('');
+        pngStyleSelect.addEventListener('change', function () {
+          state.pngStyleId = pngStyleSelect.value;
+          renderPngCardCanvas();
+        });
+      }
+
+      if (pngBackdropGrid) {
+        pngBackdropGrid.innerHTML = PNG_BACKDROPS.map(function (b) {
+          return (
+            '<button type="button" class="png-swatch-btn' + (b.id === state.pngBackdrop ? ' active' : '') + '" data-png-backdrop="' + b.id + '">' +
+              '<span class="png-swatch-dot" style="background:' + b.swatch + ';"></span>' +
+              '<span>' + escapeHtml(b.name) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        pngBackdropGrid.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-png-backdrop]');
+          if (!btn) return;
+          state.pngBackdrop = btn.getAttribute('data-png-backdrop');
+          pngBackdropGrid.querySelectorAll('[data-png-backdrop]').forEach(function (el) {
+            el.classList.toggle('active', el === btn);
+          });
+          renderPngCardCanvas();
+        });
+      }
+
+      document.querySelectorAll('[data-png-aspect]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.pngAspect = btn.getAttribute('data-png-aspect') || 'og';
+          document.querySelectorAll('[data-png-aspect]').forEach(function (el) {
+            el.classList.toggle('active', el === btn);
+          });
+          renderPngCardCanvas();
+        });
+      });
+
+      document.querySelectorAll('[data-png-chrome]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.pngChrome = btn.getAttribute('data-png-chrome') || 'frosted';
+          document.querySelectorAll('[data-png-chrome]').forEach(function (el) {
+            el.classList.toggle('active', el === btn);
+          });
+          renderPngCardCanvas();
+        });
+      });
+    }
+
+    function openPngModal(styleId) {
+      if (!pngBackdropModal) return;
+      state.pngStyleId = styleId || state.previewStyleId || 'bold-serif';
+      if (pngStyleSelect) pngStyleSelect.value = state.pngStyleId;
+      pngBackdropModal.classList.add('open');
+      renderPngCardCanvas();
+    }
+
+    function closePngModal() {
+      if (!pngBackdropModal) return;
+      pngBackdropModal.classList.remove('open');
+    }
+
+    var dockExportPngBtn = document.getElementById('dockExportPngBtn');
+    if (dockExportPngBtn) {
+      dockExportPngBtn.addEventListener('click', function () {
+        openPngModal(state.previewStyleId);
+      });
+    }
+
+    var pngCloseBtn = document.getElementById('pngCloseBtn');
+    if (pngCloseBtn) pngCloseBtn.addEventListener('click', closePngModal);
+    if (pngBackdropModal) {
+      pngBackdropModal.addEventListener('click', function (e) {
+        if (e.target === pngBackdropModal) closePngModal();
+      });
+    }
+
+    var pngDownloadBtn = document.getElementById('pngDownloadBtn');
+    if (pngDownloadBtn) {
+      pngDownloadBtn.addEventListener('click', function () {
+        if (!pngCanvas) return;
+        renderPngCardCanvas();
+        var triggerDownload = function (href, revoke) {
+          var a = document.createElement('a');
+          a.href = href;
+          a.download = 'qingjiao-text-card.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          if (revoke) setTimeout(function () { try { URL.revokeObjectURL(href); } catch (e) {} }, 2500);
+          showToast('Downloaded qingjiao-text-card.png (Retina 2×) ✓');
+        };
+        if (pngCanvas.toBlob) {
+          pngCanvas.toBlob(function (blob) {
+            if (!blob) {
+              triggerDownload(pngCanvas.toDataURL('image/png'), false);
+              return;
+            }
+            triggerDownload(URL.createObjectURL(blob), true);
+          }, 'image/png');
+        } else {
+          triggerDownload(pngCanvas.toDataURL('image/png'), false);
+        }
+      });
+    }
+
+    var pngCopyBtn = document.getElementById('pngCopyBtn');
+    if (pngCopyBtn) {
+      pngCopyBtn.addEventListener('click', function () {
+        if (!pngCanvas) return;
+        if (!(navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined' && pngCanvas.toBlob)) {
+          showToast('PNG clipboard copy unavailable here — use Download PNG ↓');
+          return;
+        }
+        renderPngCardCanvas();
+        pngCanvas.toBlob(function (blob) {
+          if (!blob) {
+            showToast('Unable to render PNG blob — try Download PNG');
+            return;
+          }
+          try {
+            var item = new ClipboardItem({ 'image/png': blob });
+            navigator.clipboard.write([item]).then(function () {
+              showToast('Copied Retina PNG Card to clipboard ✓');
+            }).catch(function () {
+              showToast('Clipboard permission denied — use Download PNG ↓');
+            });
+          } catch (err) {
+            showToast('PNG clipboard copy unsupported — use Download PNG ↓');
+          }
+        }, 'image/png');
+      });
+    }
+
+    initPngModalControls();
 
     if (deckSearchEl) {
       deckSearchEl.addEventListener('input', function () {
@@ -1321,6 +2414,13 @@
         else openCmd();
         return;
       }
+      if (pngBackdropModal && pngBackdropModal.classList.contains('open')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePngModal();
+        }
+        return;
+      }
       if (cmdBackdrop && cmdBackdrop.classList.contains('open')) {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -1355,7 +2455,8 @@
     updateFavCount();
     updateGauges();
     renderSpotlight();
-    renderDeck();
+    setStudioCategory(state.category, { silent: true });
+    renderCleanerInspector();
     renderSymbols();
     updateMockup();
   });

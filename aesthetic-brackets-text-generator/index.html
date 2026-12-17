@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script>(function(){try{if(localStorage.getItem('qj_theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
-  <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/app.css?v=3">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Aesthetic Brackets Text Generator — Copy & Paste Unicode", "applicationCategory": "DesignApplication", "operatingSystem": "Web", "url": "https://text.qingjiaolab.com/aesthetic-brackets-text-generator/", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Japanese lenticular bracket frames for crisp social section titles. Type once, copy with one click, and preview live inside an iPhone 16 Pro mockup for TikTok, Instagram, X, and LinkedIn."}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I copy and paste Aesthetic Brackets Text text?", "acceptedAnswer": {"@type": "Answer", "text": "Type or paste your phrase into the frosted Input Dock above. The featured Aesthetic Brackets Text card updates instantly — click the card to copy to your clipboard, or click 'Preview ↗' to inspect how it renders inside TikTok, Instagram, X, and LinkedIn on iPhone 16 Pro."}}, {"@type": "Question", "name": "Does Aesthetic Brackets Text work on iOS, Android, and desktop?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Our 【 Bold Sans Framed 】 transform uses standard Unicode codepoints with full Letterlike exception handling and surrogate-pair safety, ensuring clean rendering across iOS, macOS, Windows, Android, Instagram, TikTok, X, Discord, and LinkedIn."}}, {"@type": "Question", "name": "Should I style my entire bio or only key words?", "acceptedAnswer": {"@type": "Answer", "text": "For maximum readability and accessibility (screen readers read plain ASCII most smoothly), use styled Unicode sparingly on your display name, first hook line, or key section headers."}}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "QingJiao Text", "item": "https://text.qingjiaolab.com/"}, {"@type": "ListItem", "position": 2, "name": "Aesthetic Brackets Text Generator", "item": "https://text.qingjiaolab.com/aesthetic-brackets-text-generator/"}]}]}</script>
 </head>
 <body>
@@ -35,7 +35,7 @@
       <button type="button" class="cmd-trigger" id="cmdTrigger" aria-label="Search 160+ tools and fonts">
         <span class="cmd-trigger-left">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <span>Search 161 Tools &amp; Fonts…</span>
+          <span>Search 164 Tools &amp; Fonts…</span>
         </span>
         <span class="kbd">⌘K</span>
       </button>
@@ -89,6 +89,10 @@
               <span class="dock-label" id="dockCharMeta">LIVE UNICODE ENGINE</span>
             </div>
             <div class="dock-actions">
+              <button type="button" class="dock-btn dock-btn-png" id="dockExportPngBtn" title="Export styled text as a Retina 2× PNG Card">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                <span>Export PNG Card</span>
+              </button>
               <button type="button" class="dock-btn dock-btn-accent" id="randomizeBtn" title="Press Space anywhere to randomize">
                 <span>✦ Randomize</span>
                 <span class="kbd">Space</span>
@@ -102,9 +106,28 @@
             <textarea id="studioInput" class="dock-textarea" rows="2" spellcheck="false" placeholder="Type or paste text to style across 44 Unicode fonts…">LINK IN BIO</textarea>
           </div>
 
+          <div class="case-microbar" role="toolbar" aria-label="Instant case and format transforms">
+            <span class="case-label">CASE:</span>
+            <button type="button" class="case-btn" data-case-mode="upper" title="Convert to UPPERCASE">UPPER</button>
+            <button type="button" class="case-btn" data-case-mode="lower" title="Convert to lowercase">lower</button>
+            <button type="button" class="case-btn" data-case-mode="title" title="Convert to Title Case">Title</button>
+            <button type="button" class="case-btn" data-case-mode="sentence" title="Convert to Sentence case">Sentence</button>
+            <button type="button" class="case-btn" data-case-mode="alternating" title="Convert to aLtErNaTiNg case">aLtErNaTiNg</button>
+            <button type="button" class="case-btn" data-case-mode="reverse" title="Reverse characters per line">Reverse</button>
+            <button type="button" class="case-btn case-btn-clean" data-case-mode="clean" title="Strip hidden AI watermark chars &amp; normalize spaces">Clean</button>
+          </div>
+
           <div class="dock-chips">
             <span class="chip-prefix">TRY:</span>
             <button type="button" class="preset-chip" data-preset="LINK IN BIO">LINK IN BIO</button><button type="button" class="preset-chip" data-preset="Founder · Building AI">Founder · Building AI</button><button type="button" class="preset-chip" data-preset="NYC Creative Director">NYC Creative Director</button><button type="button" class="preset-chip" data-preset="New drop live ↓">New drop live ↓</button>
+          </div>
+
+          <div class="dock-hidden-alert" id="dockHiddenAlert" role="status" aria-live="polite">
+            <span id="dockHiddenAlertText"></span>
+            <div class="dock-hidden-actions">
+              <button type="button" class="card-mini-btn" id="dockHiddenCleanBtn">Clean Now</button>
+              <button type="button" class="card-mini-btn" id="dockHiddenInspectBtn">Inspect ↗</button>
+            </div>
           </div>
 
           <div class="gauge-bar" aria-label="Platform character limit gauges">
@@ -138,6 +161,7 @@
             <button type="button" class="cat-pill" data-cat="tech">Tech &amp; Mono</button>
             <button type="button" class="cat-pill" data-cat="framed">Framed &amp; Aesthetic</button>
             <button type="button" class="cat-pill" data-cat="invisible">Invisible &amp; Symbols</button>
+            <button type="button" class="cat-pill cat-pill-cleaner" data-cat="cleaner">✦ Clean AI Watermarks <span class="cat-count" id="cleanerTabCount">✓</span></button>
             <button type="button" class="cat-pill" data-cat="favorites">★ Favorites <span class="cat-count" id="favCountBadge">0</span></button>
           </div>
           <div class="deck-search-wrap">
@@ -146,21 +170,61 @@
           </div>
         </div>
 
+        <!-- Dedicated Interactive AI Hidden Watermark & Invisible Character Cleaner -->
+        <section class="cleaner-panel" id="aiCleanerPanel" aria-labelledby="cleanerHeading">
+          <div class="cleaner-head">
+            <div>
+              <h2 class="cleaner-title" id="cleanerHeading">AI Hidden Watermark &amp; Invisible Character Cleaner</h2>
+              <p class="cleaner-sub">Detects U+202F Narrow NBSP (ChatGPT), U+200B/C/D zero-width marks, U+FEFF BOM, U+2060, U+00A0, U+3164, U+2800, curly quotes &amp; em-dashes — 100% private in browser.</p>
+            </div>
+            <div class="cleaner-head-actions">
+              <button type="button" class="dock-btn" id="cleanerSampleBtn">Load ChatGPT Sample</button>
+              <button type="button" class="dock-btn" id="cleanerClearBtn">Clear</button>
+            </div>
+          </div>
+
+          <textarea id="cleanerInput" class="cleaner-textarea" rows="4" spellcheck="false" placeholder="Paste ChatGPT, Claude, or copied web text here to inspect hidden Unicode characters…"></textarea>
+
+          <div class="cleaner-status-pill is-idle" id="cleanerStatusSummary">Paste text above to detect hidden AI watermark characters</div>
+
+          <div class="cleaner-badges" id="cleanerBadges" aria-live="polite"></div>
+
+          <div class="cleaner-highlight-box">
+            <span class="cleaner-box-label">LIVE CODEPOINT INSPECTOR</span>
+            <div class="cleaner-highlight-view" id="cleanerHighlightView"></div>
+          </div>
+
+          <div class="cleaner-options-row">
+            <label class="cleaner-check"><input type="checkbox" id="cleanOptInvisible" checked><span>Strip zero-width &amp; invisible marks (U+200B/C/D, U+FEFF, U+2060)</span></label>
+            <label class="cleaner-check"><input type="checkbox" id="cleanOptSpaces" checked><span>Normalize special spaces (U+202F, U+00A0, U+3164, U+2800)</span></label>
+            <label class="cleaner-check"><input type="checkbox" id="cleanOptPunct" checked><span>Normalize curly quotes (“”‘’) &amp; em-dashes (—)</span></label>
+          </div>
+
+          <div class="cleaner-actions-row">
+            <button type="button" class="btn-primary" id="cleanerStripBtn">✦ Strip Hidden Chars &amp; Normalize</button>
+            <button type="button" class="btn-secondary" id="cleanerCopyCleanBtn">Copy Clean Text</button>
+            <button type="button" class="btn-secondary" id="cleanerSendToStudioBtn">Use in Font Studio ↗</button>
+          </div>
+        </section>
+
         <div class="font-deck" id="fontDeck" aria-live="polite"></div>
       </div>
 
       <!-- RIGHT COLUMN: Sticky Realistic iPhone 16 Pro Titanium Mockup -->
       <aside class="studio-right" id="iphonePreview" aria-label="Live iPhone 16 Pro social preview">
-        <div class="mockup-tabs" role="tablist" aria-label="Social platform mockup selector">
-          <button type="button" class="mockup-tab active" data-platform="tiktok">TikTok</button>
-          <button type="button" class="mockup-tab" data-platform="instagram">IG Bio</button>
-          <button type="button" class="mockup-tab" data-platform="x">X</button>
-          <button type="button" class="mockup-tab" data-platform="linkedin">LinkedIn</button>
+        <div class="mockup-header-bar">
+          <div class="mockup-tabs" role="tablist" aria-label="Social platform mockup selector">
+            <button type="button" class="mockup-tab active" data-platform="tiktok">TikTok</button>
+            <button type="button" class="mockup-tab" data-platform="instagram">IG Bio</button>
+            <button type="button" class="mockup-tab" data-platform="x">X</button>
+            <button type="button" class="mockup-tab" data-platform="linkedin">LinkedIn</button>
+          </div>
+          <button type="button" class="phone-theme-btn" id="phoneThemeToggle" aria-label="Toggle iPhone preview light or dark mode" aria-pressed="false" title="Switch iPhone preview to Light Mode"><span aria-hidden="true">☾</span> Dark</button>
         </div>
 
         <div class="iphone-stage">
           <div class="iphone-bezel">
-            <div class="iphone-screen">
+            <div class="iphone-screen" id="iphoneScreen">
               <div class="ios-statusbar">
                 <span>9:41</span>
                 <div class="dynamic-island"><span class="island-lens"></span></div>
@@ -466,7 +530,7 @@ Here is what we shipped this week ↗">Load in Studio ↗</button>
       <div class="section-head">
         <div>
           <h2 class="section-title" id="relHeading">Explore More Typography &amp; Safe-Zone Studios</h2>
-          <p class="section-sub">Press ⌘K anytime to search all 161 interactive generators, safe-zone checkers, and aesthetic packs.</p>
+          <p class="section-sub">Press ⌘K anytime to search all 164 interactive generators, safe-zone checkers, and aesthetic packs.</p>
         </div>
       </div>
       <div class="related-grid">
@@ -485,21 +549,21 @@ Here is what we shipped this week ↗">Load in Studio ↗</button>
         </a><a class="related-link" href="/twitter-x-font-generator/">
           <strong>X / Twitter Font Generator &amp; Profile Preview</strong>
           <span>Platform · X / TWITTER TYPOGRAPHY</span>
-        </a><a class="related-link" href="/clean-girl-bio-fonts/">
-          <strong>Clean Girl Aesthetic Bio Fonts</strong>
-          <span>Niche Pack · CURATED PACK · CLEAN GIRL PACK</span>
+        </a><a class="related-link" href="/clean-chatgpt-hidden-characters/">
+          <strong>Clean ChatGPT Hidden Characters (Strip U+202F, ZWSP &amp; Em-Dashes)</strong>
+          <span>AI Cleaner · CHATGPT TEXT CLEANER · 1-CLICK NOR</span>
         </a><a class="related-link" href="/">
           <strong>QingJiao Text</strong>
           <span>Flagship · OBSIDIAN TYPOGRAPHY &amp; SAFE-ZONE ST</span>
         </a><a class="related-link" href="/bold-text-generator/">
           <strong>Bold Text Generator</strong>
           <span>Font Style · UNICODE STYLE · Bold Sans Unicode </span>
-        </a><a class="related-link" href="/cursive-font-generator/">
-          <strong>Cursive &amp; Script Font Generator</strong>
-          <span>Font Style · UNICODE STYLE · Mathematical Scrip</span>
-        </a><a class="related-link" href="/small-caps-generator/">
-          <strong>Small Caps Text Generator</strong>
-          <span>Font Style · UNICODE STYLE · Unicode Small Caps</span>
+        </a><a class="related-link" href="/remove-ai-watermark-characters/">
+          <strong>Remove AI Watermark Characters &amp; Hidden Unicode Cleaner</strong>
+          <span>AI Cleaner · AI WATERMARK CLEANER · U+202F &amp; U+</span>
+        </a><a class="related-link" href="/invisible-character-detector/">
+          <strong>Invisible Character Detector &amp; Live Unicode Inspector</strong>
+          <span>AI Cleaner · UNICODE CODEPOINT DETECTOR · REAL-</span>
         </a><a class="related-link" href="/instagram-bio-font-generator/">
           <strong>Instagram Bio Font Generator &amp; iPhone Profile Preview</strong>
           <span>Platform · INSTAGRAM BIO STUDIO · 150-CHAR GA</span>
@@ -544,6 +608,7 @@ Here is what we shipped this week ↗">Load in Studio ↗</button>
         <a href="/instagram-bio-font-generator/">IG Bio Fonts</a>
         <a href="/linkedin-bold-text-formatter/">LinkedIn Fold</a>
         <a href="/invisible-character-copy-paste/">Invisible Chars</a>
+        <a href="/remove-ai-watermark-characters/">AI Watermark Cleaner</a>
         <a href="/aesthetic-symbols-copy-paste/">136+ Symbols</a>
         <a href="https://global.qingjiaolab.com" target="_blank" rel="noopener">QingJiao Redact ↗</a>
       </div>
@@ -556,25 +621,72 @@ Here is what we shipped this week ↗">Load in Studio ↗</button>
     <span id="toastMsg">Copied Bold Serif ✓</span>
   </div>
 
+  <!-- Ray.so / Shots.so 1-Click Retina 2x PNG Card Export Modal -->
+  <div class="png-modal-backdrop" id="pngModalBackdrop" role="dialog" aria-modal="true" aria-label="Export Retina PNG Typography Card">
+    <div class="png-modal">
+      <div class="png-modal-head">
+        <div class="png-modal-title">
+          <span>✦ Export PNG Card</span>
+          <span class="png-dims-meta" id="pngDimsMeta">2400×1260px Retina PNG</span>
+        </div>
+        <button type="button" class="icon-btn" id="pngCloseBtn" aria-label="Close PNG exporter">✕</button>
+      </div>
+      <div class="png-modal-body">
+        <div class="png-preview-stage">
+          <canvas id="pngPreviewCanvas" class="png-preview-canvas"></canvas>
+        </div>
+        <div class="png-controls-col">
+          <div class="png-ctrl-group">
+            <label class="png-ctrl-label" for="pngStyleSelect">Unicode Style</label>
+            <select id="pngStyleSelect" class="studio-select"></select>
+          </div>
+          <div class="png-ctrl-group">
+            <span class="png-ctrl-label">Mesh-Gradient Backdrop (6)</span>
+            <div class="png-backdrop-grid" id="pngBackdropGrid"></div>
+          </div>
+          <div class="png-ctrl-group">
+            <span class="png-ctrl-label">Aspect Ratio (Retina 2×)</span>
+            <div class="png-option-stack">
+              <button type="button" class="png-opt-btn active" data-png-aspect="og"><span>X / OG Card</span><span>1200×630</span></button>
+              <button type="button" class="png-opt-btn" data-png-aspect="square"><span>Instagram Square</span><span>1080×1080</span></button>
+              <button type="button" class="png-opt-btn" data-png-aspect="story"><span>TikTok / Story</span><span>1080×1920</span></button>
+            </div>
+          </div>
+          <div class="png-ctrl-group">
+            <span class="png-ctrl-label">Window Chrome</span>
+            <div class="png-chrome-row">
+              <button type="button" class="png-opt-btn active" data-png-chrome="frosted"><span>Frosted Glass Card</span></button>
+              <button type="button" class="png-opt-btn" data-png-chrome="poster"><span>Minimal Poster</span></button>
+            </div>
+          </div>
+          <div class="png-export-actions">
+            <button type="button" class="btn-primary" id="pngDownloadBtn">↓ Download qingjiao-text-card.png</button>
+            <button type="button" class="btn-secondary" id="pngCopyBtn">Copy PNG to Clipboard</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ⌘K Studio Command Palette -->
   <div class="cmd-backdrop" id="cmdBackdrop" role="dialog" aria-modal="true" aria-label="Search QingJiao Text tools and Unicode styles">
     <div class="cmd-modal">
       <div class="cmd-input-row">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-3);"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="text" id="cmdInput" class="cmd-input" placeholder="Search 44 Unicode styles or 161 tools &amp; packs…" autocomplete="off">
+        <input type="text" id="cmdInput" class="cmd-input" placeholder="Search 44 Unicode styles or 164 tools &amp; packs…" autocomplete="off">
         <span class="kbd">ESC</span>
       </div>
       <div class="cmd-results" id="cmdResults"></div>
       <div class="cmd-footer">
         <span>↑↓ Navigate · Enter Select</span>
-        <span>QingJiao Text · 161 Pages</span>
+        <span>QingJiao Text · 164 Pages</span>
       </div>
     </div>
   </div>
 
-  <script>window.QJ_PAGE_CONFIG = {"defaultText": "LINK IN BIO", "featuredStyle": "brackets", "defaultTab": "tiktok", "safeZoneDefault": true, "safeZonePreset": "tiktok", "defaultCategory": "all", "defaultSymbolCat": "stars"};</script>
-  <script src="/assets/search-index.js" defer></script>
-  <script src="/assets/app.js" defer></script>
+  <script>window.QJ_PAGE_CONFIG = {"defaultText": "LINK IN BIO", "featuredStyle": "brackets", "defaultTab": "tiktok", "safeZoneDefault": true, "safeZonePreset": "tiktok", "defaultCategory": "all", "focusSection": "", "defaultCleanerText": "", "defaultSymbolCat": "stars"};</script>
+  <script src="/assets/search-index.js?v=3" defer></script>
+  <script src="/assets/app.js?v=3" defer></script>
   <script src="/ad-config.js" defer></script>
 </body>
 </html>

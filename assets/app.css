@@ -992,12 +992,20 @@ button, input, textarea, select {
   gap: 12px;
 }
 
-.mockup-tabs {
+.mockup-header-bar {
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mockup-tabs {
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
-  padding: 5px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
   border-radius: 13px;
   background: var(--surface-1);
   border: 1px solid var(--border);
@@ -1006,18 +1014,53 @@ button, input, textarea, select {
 
 .mockup-tab {
   height: 31px;
+  padding: 0 4px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: all 140ms ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.phone-theme-btn {
+  height: 41px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  backdrop-filter: blur(18px);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 140ms ease;
+}
+
+.phone-theme-btn:hover {
+  color: var(--text-1);
+  border-color: var(--border-hover);
+  background: var(--surface-2);
+}
+
+.phone-theme-btn.is-light {
+  color: #F59E0B;
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
 }
 
 .mockup-tab:hover {
@@ -2581,6 +2624,767 @@ button, input, textarea, select {
 }
 
 /* ==========================================================================
+   V3 Viral Upgrades: Case Micro-Bar, PNG Card Exporter, AI Watermark Cleaner
+   & Realistic iPhone 16 Pro Light App Mode
+   ========================================================================== */
+
+/* 1. Dock PNG Button & Card PNG Action */
+.dock-btn-png {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(139, 92, 246, 0.22));
+  border-color: rgba(56, 189, 248, 0.38);
+  color: var(--text-1);
+}
+
+.dock-btn-png:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 18px -4px rgba(56, 189, 248, 0.48);
+}
+
+.card-mini-png {
+  color: var(--cyan);
+  border-color: rgba(56, 189, 248, 0.26);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.card-mini-png:hover {
+  color: #fff;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.24);
+}
+
+/* 2. Instant Case & Format Micro-Bar inside Input Dock */
+.case-microbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 16px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.015);
+  flex-wrap: wrap;
+}
+
+[data-theme="light"] .case-microbar {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+.case-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0.05em;
+  margin-right: 3px;
+}
+
+.case-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-pill);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 130ms ease;
+}
+
+.case-btn:hover {
+  color: var(--text-1);
+  border-color: var(--border-accent);
+  background: rgba(139, 92, 246, 0.14);
+}
+
+.case-btn-clean {
+  margin-left: auto;
+  color: var(--emerald);
+  border-color: rgba(16, 185, 129, 0.34);
+  background: rgba(16, 185, 129, 0.10);
+}
+
+.case-btn-clean:hover {
+  color: var(--text-1);
+  border-color: rgba(16, 185, 129, 0.68);
+  background: rgba(16, 185, 129, 0.22);
+}
+
+/* Live Hidden-Char Warning Strip inside Input Dock */
+.dock-hidden-alert {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  background: rgba(245, 158, 11, 0.11);
+  border-top: 1px solid rgba(245, 158, 11, 0.32);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #FCD34D;
+  flex-wrap: wrap;
+}
+
+[data-theme="light"] .dock-hidden-alert {
+  background: rgba(245, 158, 11, 0.12);
+  color: #B45309;
+}
+
+.dock-hidden-alert.visible {
+  display: flex;
+}
+
+.dock-hidden-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 3. AI Hidden Watermark & Invisible Character Cleaner Studio Module */
+.cat-pill-cleaner {
+  border-color: rgba(245, 158, 11, 0.34);
+  color: #FCD34D;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+[data-theme="light"] .cat-pill-cleaner {
+  color: #B45309;
+  background: rgba(245, 158, 11, 0.10);
+}
+
+.cat-pill-cleaner.active {
+  color: #fff;
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  border-color: transparent;
+  box-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.58);
+}
+
+.cleaner-panel {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(245, 158, 11, 0.30);
+  box-shadow: var(--shadow-card);
+}
+
+.cleaner-panel.active {
+  display: flex;
+}
+
+.cleaner-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cleaner-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+}
+
+.cleaner-sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.cleaner-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cleaner-textarea {
+  width: 100%;
+  min-height: 116px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.cleaner-textarea:focus {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
+.cleaner-status-pill {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-pill);
+  color: var(--text-2);
+}
+
+.cleaner-status-pill.is-warn {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.36);
+  color: #FDA4AF;
+}
+
+[data-theme="light"] .cleaner-status-pill.is-warn {
+  color: #BE123C;
+}
+
+.cleaner-status-pill.is-clean {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.38);
+  color: #6EE7B7;
+}
+
+[data-theme="light"] .cleaner-status-pill.is-clean {
+  color: #047857;
+}
+
+.cleaner-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cleaner-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+}
+
+.cleaner-code-badge.kind-invisible {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.38);
+  color: #FDA4AF;
+}
+
+.cleaner-code-badge.kind-space {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.38);
+  color: #FCD34D;
+}
+
+.cleaner-code-badge.kind-punct {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.38);
+  color: #C4B5FD;
+}
+
+[data-theme="light"] .cleaner-code-badge.kind-invisible { color: #BE123C; }
+[data-theme="light"] .cleaner-code-badge.kind-space { color: #B45309; }
+[data-theme="light"] .cleaner-code-badge.kind-punct { color: #6D28D9; }
+
+.cleaner-badge-clean {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--emerald);
+}
+
+.cleaner-highlight-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cleaner-box-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+  text-transform: uppercase;
+}
+
+.cleaner-highlight-view {
+  min-height: 82px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--text-1);
+  word-break: break-word;
+}
+
+[data-theme="light"] .cleaner-highlight-view {
+  background: rgba(15, 23, 42, 0.035);
+}
+
+.cleaner-empty-hint {
+  color: var(--text-3);
+}
+
+.wc-token {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.wc-token.kind-invisible {
+  background: rgba(244, 63, 94, 0.28);
+  border: 1px solid rgba(244, 63, 94, 0.62);
+  color: #FFE4E6;
+}
+
+.wc-token.kind-space {
+  background: rgba(245, 158, 11, 0.25);
+  border: 1px solid rgba(245, 158, 11, 0.62);
+  color: #FEF3C7;
+}
+
+.wc-token.kind-punct {
+  background: rgba(139, 92, 246, 0.25);
+  border: 1px solid rgba(139, 92, 246, 0.62);
+  color: #EDE9FE;
+}
+
+[data-theme="light"] .wc-token.kind-invisible { color: #9F1239; }
+[data-theme="light"] .wc-token.kind-space { color: #92400E; }
+[data-theme="light"] .wc-token.kind-punct { color: #5B21B6; }
+
+.cleaner-options-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cleaner-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.cleaner-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 130ms ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--border-accent);
+  background: var(--surface-3);
+}
+
+/* 4. Ray.so / Shots.so Retina 2x PNG Export Studio Modal */
+.png-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  background: rgba(5, 5, 10, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.png-modal-backdrop.open {
+  display: flex;
+}
+
+.png-modal {
+  width: 100%;
+  max-width: 940px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(139, 92, 246, 0.22);
+  display: flex;
+  flex-direction: column;
+}
+
+.png-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.png-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.png-dims-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--cyan);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.png-modal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) 310px;
+  gap: 18px;
+  padding: 18px;
+  align-items: start;
+}
+
+.png-preview-stage {
+  border-radius: 16px;
+  background: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px), #07070B;
+  background-size: 16px 16px;
+  border: 1px solid var(--border);
+  padding: 16px;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.png-preview-canvas {
+  max-width: 100%;
+  max-height: 460px;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 22px 54px -12px rgba(0, 0, 0, 0.75);
+}
+
+.png-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.png-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.png-ctrl-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.png-backdrop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.png-swatch-btn {
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-pill);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: all 130ms ease;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.png-swatch-btn:hover {
+  color: var(--text-1);
+  border-color: var(--border-hover);
+}
+
+.png-swatch-btn.active {
+  color: var(--text-1);
+  border-color: var(--border-accent);
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.png-swatch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.png-option-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.png-opt-btn {
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-pill);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 130ms ease;
+}
+
+.png-opt-btn span:last-child {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.png-opt-btn:hover {
+  color: var(--text-1);
+  border-color: var(--border-hover);
+}
+
+.png-opt-btn.active {
+  color: var(--text-1);
+  border-color: var(--border-accent);
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.png-opt-btn.active span:last-child {
+  color: var(--accent-bright);
+}
+
+.png-chrome-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.png-export-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.png-export-actions .btn-primary,
+.png-export-actions .btn-secondary {
+  width: 100%;
+  justify-content: center;
+  height: 38px;
+}
+
+/* 5. Realistic iPhone 16 Pro Light Mode (Instagram, X, LinkedIn) */
+.iphone-screen.phone-light:not([data-active-app="tiktok"]) {
+  background: #FFFFFF;
+  color: #0F172A;
+}
+
+.iphone-screen.phone-light:not([data-active-app="tiktok"]) .ios-statusbar {
+  color: #0F172A;
+}
+
+.iphone-screen.phone-light:not([data-active-app="tiktok"]) .ios-battery {
+  border-color: rgba(15, 23, 42, 0.72);
+}
+
+.iphone-screen.phone-light:not([data-active-app="tiktok"]) .ios-battery::after,
+.iphone-screen.phone-light:not([data-active-app="tiktok"]) .ios-battery-fill {
+  background: #0F172A;
+}
+
+.iphone-screen.phone-light:not([data-active-app="tiktok"]) .ios-homebar {
+  background: rgba(15, 23, 42, 0.34);
+}
+
+/* Instagram Light Mode */
+.iphone-screen.phone-light .ig-view {
+  background: #FFFFFF;
+  color: #0F172A;
+}
+
+.iphone-screen.phone-light .ig-avatar {
+  background: #F1F5F9;
+  border-color: #FFFFFF;
+  color: #6D28D9;
+}
+
+.iphone-screen.phone-light .ig-stat span,
+.iphone-screen.phone-light .ig-category {
+  color: #737373;
+}
+
+.iphone-screen.phone-light .ig-bio {
+  color: #0F172A;
+}
+
+.iphone-screen.phone-light .ig-link {
+  color: #00376B;
+}
+
+.iphone-screen.phone-light .ig-pill {
+  background: #EFEFEF;
+  color: #0F172A;
+}
+
+.iphone-screen.phone-light .ig-hl {
+  color: #262626;
+}
+
+.iphone-screen.phone-light .ig-hl-circle {
+  border-color: #DBDBDB;
+  background: radial-gradient(circle at 30% 30%, rgba(139, 92, 246, 0.16), #F8FAFC);
+}
+
+/* X / Twitter Light Mode */
+.iphone-screen.phone-light .x-view {
+  background: #FFFFFF;
+  color: #0F1419;
+}
+
+.iphone-screen.phone-light .x-profile-body {
+  border-bottom-color: #EFF3F4;
+}
+
+.iphone-screen.phone-light .x-avatar {
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.iphone-screen.phone-light .x-mini-avatar {
+  color: #FFFFFF;
+}
+
+.iphone-screen.phone-light .x-follow-btn {
+  background: #0F1419;
+  color: #FFFFFF;
+}
+
+.iphone-screen.phone-light .x-handle,
+.iphone-screen.phone-light .x-counts,
+.iphone-screen.phone-light .x-post-head,
+.iphone-screen.phone-light .x-post-actions {
+  color: #536471;
+}
+
+.iphone-screen.phone-light .x-bio,
+.iphone-screen.phone-light .x-counts strong,
+.iphone-screen.phone-light .x-post-head strong,
+.iphone-screen.phone-light .x-post-body {
+  color: #0F1419;
+}
+
+/* LinkedIn Light Mode */
+.iphone-screen.phone-light .li-view {
+  background: #F4F2EE;
+}
+
+.iphone-screen.phone-light .li-card {
+  background: #FFFFFF;
+  border-color: #E0DFDC;
+}
+
+.iphone-screen.phone-light .li-avatar {
+  color: #FFFFFF;
+}
+
+.iphone-screen.phone-light .li-author-info strong {
+  color: #191919;
+}
+
+.iphone-screen.phone-light .li-author-info span,
+.iphone-screen.phone-light .li-reactions,
+.iphone-screen.phone-light .li-seemore {
+  color: #666666;
+}
+
+.iphone-screen.phone-light .li-fold-banner {
+  background: rgba(10, 102, 194, 0.08);
+  border-color: rgba(10, 102, 194, 0.24);
+  color: #0A66C2;
+}
+
+.iphone-screen.phone-light .li-post-text {
+  color: #191919;
+}
+
+.iphone-screen.phone-light .li-seemore:hover {
+  color: #0A66C2;
+}
+
+.iphone-screen.phone-light .li-fold-line span {
+  background: #FFFFFF;
+  color: #B45309;
+}
+
+.iphone-screen.phone-light .li-reactions {
+  border-bottom-color: #E5E7EB;
+}
+
+.iphone-screen.phone-light .li-actions {
+  color: #4B5563;
+}
+
+/* ==========================================================================
    Responsive Layout
    ========================================================================== */
 @media (max-width: 1080px) {
@@ -2626,6 +3430,12 @@ button, input, textarea, select {
   }
   .niche-templates-grid {
     grid-template-columns: 1fr;
+  }
+  .png-modal-body {
+    grid-template-columns: 1fr;
+  }
+  .png-preview-stage {
+    min-height: 220px;
   }
 }
 
